@@ -17,7 +17,11 @@ function db() {
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
+      // A storage that never answers counts as an error after a moment, so nothing waits
+      // forever (from the visual learner); the next use tries again.
+      setTimeout(() => reject(new Error('storage did not answer')), 2500);
     });
+    dbp.catch(() => { dbp = null; });
   }
   return dbp;
 }

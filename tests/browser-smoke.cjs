@@ -28,15 +28,18 @@ const { FAKE_SPEECH, startServer } = require('./browser-helpers.cjs');
   }, html);
   await page.waitForTimeout(800);
 
-  // Pasting shows the message and the buttons, but waits for ▶ before reading.
+  // Pasting on the start screen holds the text: a peek of it and a "Start reading" button.
   const waiting = await page.evaluate(() => ({
     spoken: window.__spoken.length,
-    dockOpen: document.getElementById('controls').classList.contains('open'),
+    go: !document.getElementById('goRow').hidden,
+    peek: document.getElementById('pastePeek').textContent.length,
+    doc: !document.getElementById('doc').hidden,
   }));
   assert.equal(waiting.spoken, 0, 'reading does not start by itself after pasting');
-  assert.equal(waiting.dockOpen, true, 'the playback buttons are open, ready for ▶');
-  await page.tap('#btnPlay');
-  await page.tap('#dockGrip');
+  assert.equal(waiting.go, true, 'the start button shows after pasting');
+  assert.ok(waiting.peek > 20, 'the start of the pasted text is shown');
+  assert.equal(waiting.doc, false, 'the message waits on the start screen');
+  await page.tap('#btnGo');
   await page.waitForTimeout(800);
 
   const info = await page.evaluate(() => ({

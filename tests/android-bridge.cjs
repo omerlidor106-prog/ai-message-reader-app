@@ -70,7 +70,7 @@ window.AndroidReader = {
   };
   const calls = (page, fn) => page.evaluate((fn) => window.__calls.filter((c) => c.fn === fn), fn);
 
-  const page = await open(1);
+  const page = await open(3);
   await page.evaluate((h) => { window.__clipHtml = h; }, fs.readFileSync(path.join(__dirname, 'fixtures/gemini-sample.html'), 'utf8'));
   await page.waitForTimeout(300);
   assert.equal((await calls(page, 'stop')).length, 1, 'a fresh page clears anything the app was still reading');
@@ -80,7 +80,7 @@ window.AndroidReader = {
   await page.click('#btnPaste');
   await page.waitForTimeout(700);
   assert.equal((await calls(page, 'speak')).length, 0, 'pasting alone does not start reading');
-  await page.click('#btnPlay');
+  await page.click('#btnGo');
   await page.waitForTimeout(500);
   const first = (await calls(page, 'speak'))[0];
   assert.ok(first, 'the page hands the message to the app to read');
@@ -117,7 +117,7 @@ window.AndroidReader = {
   // Back button: closes an open panel first, otherwise leaves the app.
   await page.click('#btnSettings');
   await page.waitForTimeout(250);
-  assert.ok(await page.textContent('#sheetBody').then((s) => s.includes('1')), 'settings show the installed app version');
+  assert.ok(await page.textContent('#sheetBody').then((s) => s.includes('3')), 'settings show the installed app version');
   assert.ok((await page.$$eval('#sheetBody select option', (o) => o.map((x) => x.value))).includes('he-il-x-heb-local'), 'device voices are listed');
   assert.equal(await page.evaluate(() => window.__onBack()), true, 'back closes the panel');
   await page.waitForTimeout(250);
@@ -129,7 +129,7 @@ window.AndroidReader = {
   assert.match(await page.textContent('#doc'), /Hello from another app/, 'shared text opens and is read');
 
   // An older installed app: the page asks to install the new one.
-  const old = await open(0);
+  const old = await open(2);
   await old.waitForTimeout(1900);
   assert.equal(await old.$eval('#dlg', (d) => d.open), true, 'an outdated app is asked to update');
   assert.equal(await old.textContent('#dlgOk'), 'הורד', 'with a download button');

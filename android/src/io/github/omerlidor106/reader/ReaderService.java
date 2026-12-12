@@ -55,7 +55,7 @@ public class ReaderService extends Service {
 
     interface Listener { void onEvent(String name, String json); }
 
-    private static final class Part { String lang; String voice; String text; int s; }
+    private static final class Part { String lang; String voice; String text; int s; boolean tight; }
 
     final class LocalBinder extends Binder { ReaderService service() { return ReaderService.this; } }
 
@@ -187,6 +187,7 @@ public class ReaderService extends Service {
                 p.voice = o.optString("voice", "");
                 p.text = o.optString("text", "");
                 p.s = o.optInt("s", 0);
+                p.tight = o.optBoolean("tight", false); // a voice change inside one formula: no gap
                 list.add(p);
             }
         } catch (JSONException e) { return; }
@@ -304,7 +305,7 @@ public class ReaderService extends Service {
         }
         tts.setSpeechRate(rate);
         // A short breath before the other language's voice starts (same as js/speech/player.js).
-        if (k > runStart && !queue.get(k - 1).lang.equals(p.lang)) {
+        if (k > runStart && !p.tight && !queue.get(k - 1).lang.equals(p.lang)) {
             tts.playSilentUtterance(Math.max(80, Math.round(220 / rate)), TextToSpeech.QUEUE_ADD, "gap");
         }
         tts.speak(p.text.substring(off), TextToSpeech.QUEUE_ADD, null, gen + "/" + k + "/" + off);

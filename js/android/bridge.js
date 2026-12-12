@@ -11,7 +11,7 @@ export const isNative = !!bridge;
  * Bridge.VERSION in the Android code, then rebuild the install file (android/build.sh):
  * people with an older app are then asked to install the new one.
  */
-export const NEED_VERSION = 1;
+export const NEED_VERSION = 3; // 3: choose a file, share the report, no pause inside a formula
 
 // Served from GitHub directly (not the site), so the site's offline copy can't intercept it.
 export const APK_URL = 'https://raw.githubusercontent.com/omerlidor106-prog/ai-message-reader-app/main/download/message-reader.apk';

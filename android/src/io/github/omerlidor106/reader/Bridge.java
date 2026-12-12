@@ -14,7 +14,7 @@ public final class Bridge {
      * the page starts needing something new from this side: the page then asks the person
      * to install the new file. The build script uses it as the Android version number.
      */
-    static final int VERSION = 2;
+    static final int VERSION = 3;
 
     private final MainActivity app;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -73,4 +73,7 @@ public final class Bridge {
     @JavascriptInterface public void keepScreenOn(boolean on) { app.keepScreenOn(on); }
 
     @JavascriptInterface public void setBars(String color, boolean dark) { app.setBars(color, dark); }
+
+    /** Since version 3: hand a text to another app (mail, WhatsApp...) through Android's share menu. */
+    @JavascriptInterface public void shareText(String title, String text) { app.shareText(title, text); }
 }

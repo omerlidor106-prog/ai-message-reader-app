@@ -12,6 +12,7 @@ import { MIN_SIZE, MAX_SIZE } from './text-size.js';
  * @param {object} o
  * @param {SpeechSynthesisVoice[]} o.voices
  * @param {(lang) => void} o.onTest   speak a short sample in that language
+ * @param {() => Node[]} [o.extra]     more rows at the bottom (install, report)
  */
 export function openSettings(o) {
   const { voices, onTest } = o;
@@ -68,6 +69,7 @@ export function openSettings(o) {
     el('details', { class: 'help' }, el('summary', { text: t('keysTitle') }),
       el('ul', {}, ...t('keys').map((k) => el('li', { text: k })))),
     androidRow(),
+    ...(o.extra ? o.extra() : []),
   );
   openSheet(t('settings'), body);
 }

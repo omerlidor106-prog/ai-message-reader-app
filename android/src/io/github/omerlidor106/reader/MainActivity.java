@@ -16,6 +16,7 @@ import android.os.IBinder;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -34,8 +35,11 @@ public class MainActivity extends Activity {
     static final String PATH = "/ai-message-reader-app/";
     static final String BASE = "https://" + HOST + PATH;
 
+    private static final int PICK_FILE = 7;
+
     private WebView web;
     private volatile ReaderService service;
+    private ValueCallback<Uri[]> filePicked;   // waiting for the person to choose a file
 
     private final ServiceConnection conn = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName n, IBinder b) {
@@ -73,12 +77,42 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        // "Choose a file" on the page: Android's own file chooser (since version 3).
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (filePicked != null) filePicked.onReceiveValue(null);
+                filePicked = cb;
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("*/*");
+                pick.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+                        "application/pdf", "text/plain", "text/markdown", "text/html", "text/x-markdown" });
+                try {
+                    startActivityForResult(pick, PICK_FILE);
+                } catch (ActivityNotFoundException e) {
+                    filePicked = null;
+                    cb.onReceiveValue(null);
+                    return false;
+                }
+                return true;
+            }
+        });
         bindService(new Intent(this, ReaderService.class), conn, BIND_AUTO_CREATE);
         web.loadUrl(startUrl(getIntent()));
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 1);
         }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (request != PICK_FILE) { super.onActivityResult(request, result, data); return; }
+        ValueCallback<Uri[]> cb = filePicked;
+        filePicked = null;
+        if (cb == null) return;
+        Uri u = result == RESULT_OK && data != null ? data.getData() : null;
+        cb.onReceiveValue(u == null ? null : new Uri[] { u });
     }
 
     /** Text shared from another app while this one is already open. */
@@ -148,6 +182,18 @@ public class MainActivity extends Activity {
                 int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
                 int f = d.getSystemUiVisibility();
                 d.setSystemUiVisibility(dark ? (f & ~light) : (f | light));
+            }
+        });
+    }
+
+    void shareText(final String title, final String text) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_SUBJECT, title);
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                try { startActivity(Intent.createChooser(send, title)); } catch (ActivityNotFoundException e) { /* nothing can take it */ }
             }
         });
     }

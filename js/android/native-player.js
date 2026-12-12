@@ -129,7 +129,7 @@ export class NativePlayer {
     this.parts = parts;
     this.json = JSON.stringify(parts.map((p) => {
       const v = this.voiceFor(p.lang);
-      return { lang: p.lang, voice: v ? v.voiceURI : '', text: p.text, s: p.s };
+      return { lang: p.lang, voice: v ? v.voiceURI : '', text: p.text, s: p.s, tight: !!p.tight };
     }));
   }
 

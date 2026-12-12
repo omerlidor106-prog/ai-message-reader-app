@@ -11,19 +11,25 @@ The owner is not a programmer: explain changes in plain language, without jargon
 ## How to work in this project
 - Keep the code modular: one responsibility per file, a short comment at the top of each file.
   If a file grows past ~300–400 lines or mixes jobs, propose splitting it before adding more.
-- No build step and no runtime dependencies beyond `vendor/` (KaTeX, marked). Plain ES modules.
-- When you add, remove or rename a file the app loads, update the `FILES` list in `sw.js`
-  and raise `VERSION` there (otherwise installed copies keep the old files).
+- No build step and no runtime dependencies beyond `vendor/` (KaTeX, marked, pdf.js). Plain ES modules.
+- `sw.js` is network-first (no file list, no version number): online the app always gets the
+  newest files on one reopen; the cache is only the offline fallback. Nothing to update there
+  when files are added.
 - Tests: `npm test` (formula detection, formula speech, offline file list),
   `npm run test:browser` (full flow in a headless phone-sized browser with fake speech, plus
   `tests/browser-follow.cjs` for scrolling away while reading; shared setup in
-  `tests/browser-helpers.cjs`) and
+  `tests/browser-helpers.cjs`; `tests/browser-features.cjs` checks the start screen,
+  tap-to-pause and Settings rows, and with SHOTS=<folder> saves screenshots) and
   `npm run test:android` (the page driving a fake Android app). Run all before saving.
 
 ## Map
 - `js/import/` — getting text in: clipboard/share (`sources.js`), choosing HTML vs text
   (`import.js`), HTML → document (`html-to-doc.js`), Markdown → document (`markdown-to-doc.js`),
-  finding formulas in plain text (`inline-math.js`).
+  finding formulas in plain text (`inline-math.js`), choosing a file (`file-pick.js`: pdf/txt/md/html)
+  and PDF text (`pdf-text.js`, uses `vendor/pdfjs/`), and `intake.js` — where every incoming
+  text goes: on the home screen it waits on the start screen (`ui/start-screen.js`: a strip
+  "paste another text", a fading peek, "Start reading"); with a message open or autoStart on
+  it opens at once. The Paste button reads the clipboard directly (8 s limit).
 - `js/math/` — LaTeX parser and formula-to-speech in Hebrew/English; all spoken words live in
   `speech-words.js`. Owner's rules: English text is never translated. Short labels (ext/in/net in W^{ext}, q_{in})
   are said as the English word but in the formula's own voice, from `LABELS` (spelled for
@@ -41,6 +47,10 @@ The owner is not a programmer: explain changes in plain language, without jargon
   light/dark (`theme.js`), text size by slider / pinch / Ctrl+wheel (`text-size.js`),
   the on-screen (blue) and reading-now (yellow knob) marks plus the "back to the reading"
   button (`where.js`; a tap on the knob returns the screen without seeking), panels (history, settings), dialog/toast.
+  A tap on the text that is not on a word pauses/plays (only tucks the dock if it was open).
+  `health.js` gathers: the red warning sign in the top bar (`problems.js`: no speech / no
+  voices / no Hebrew voice), "Install as an app" (`install.js`, hidden inside the Android app)
+  and "Save a report to send" (`report.js`: device, settings, voices, errors — never message text).
 - `js/i18n/` — every interface text in Hebrew and English (`strings.js`), `t(key)` and
   `applyLanguage()` (`i18n.js`). Static page text is marked with `data-i18n*` in `index.html`.
   Never hard-code interface text in other files.
@@ -83,3 +93,6 @@ The owner is not a programmer: explain changes in plain language, without jargon
   included), with per-word classes as fallback (`follow.js`). `follow.js` also decides
   whether the screen follows: scrolling the reading off screen stops it; resume(), a word tap,
   prev/next, or the reading entering the view starts it again.
+- App version 3 (current): a file chooser for the page's "choose a file" button
+  (`onShowFileChooser`), `shareText` for the report, and no pause inside a formula (`tight`).
+  The page hides the file button in apps older than 3.

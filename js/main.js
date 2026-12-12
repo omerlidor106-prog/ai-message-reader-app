@@ -3,7 +3,8 @@
 // in its own module.
 
 import { importContent, isOnlyLink } from './import/import.js';
-import { readClipboard, attachPasteZone, attachGlobalPaste, takeSharedText } from './import/sources.js';
+import { takeSharedText } from './import/sources.js';
+import { initIntake } from './import/intake.js';
 import { renderDoc } from './reader/render.js';
 import { buildSentences } from './reader/sentences.js';
 import { Follower } from './reader/follow.js';
@@ -18,12 +19,13 @@ import { settings } from './store/settings.js';
 import { history } from './store/history.js';
 import { initControls } from './ui/controls.js';
 import { initProgress } from './ui/progress.js';
-import { initSheet, openSheet, closeSheet, isSheetOpen, el } from './ui/sheet.js';
+import { initSheet, closeSheet, isSheetOpen, el } from './ui/sheet.js';
 import { openHistory } from './ui/history-panel.js';
 import { openSettings } from './ui/settings-panel.js';
 import { toast } from './ui/dialog.js';
 import { initDock } from './ui/dock.js';
 import { initWhere } from './ui/where.js';
+import { initHealth } from './ui/health.js';
 import { applyTheme } from './ui/theme.js';
 import { initTextSize, applyFontSize } from './ui/text-size.js';
 import { t, applyLanguage } from './i18n/i18n.js';
@@ -47,6 +49,8 @@ let progress = null;
 let dock = null;
 let media = null;
 let where = null;
+let intake = null;
+let health = null;
 const player = new (isNative ? NativePlayer : Player)({
   voiceFor(lang) {
     const v = pickVoice(state.voices, lang, settings.get(lang === 'he' ? 'voiceHe' : 'voiceEn'));
@@ -124,7 +128,8 @@ function showDoc(result, rec) {
   }
 }
 
-async function handleContent(c) {
+/** Show a message that just came in (and read it when `read`, or with "start right away" on). */
+async function handleContent(c, read = false) {
   if (!c.html && isOnlyLink(c.text)) {
     toast(t('toastLinkOnly'), 7000);
     return;
@@ -136,7 +141,7 @@ async function handleContent(c) {
   try { rec = await history.add({ title: result.title, html: c.html, raw: c.text, text: result.text }); } catch (e) { /* history unavailable */ }
   if (rec) { rec.pos = 0; history.update(rec.id, { pos: 0 }); }
   showDoc(result, rec);
-  if (settings.get('autoStart') && speechSupported() && state.tokens.length) player.play(0);
+  if ((read || settings.get('autoStart')) && speechSupported() && state.tokens.length) player.play(0);
   else if (state.tokens.length) dock.open();
 }
 
@@ -156,6 +161,7 @@ function goHome() {
   $('controls').hidden = true;
   $('empty').hidden = false;
   document.body.classList.remove('has-doc');
+  intake.clear();
   drawRecent();
   scrollTo({ top: 0 });
 }
@@ -171,18 +177,6 @@ async function drawRecent() {
       el('span', { class: 'hist-title', text: rec.title || t('untitled') }),
       rec.pos > 0 ? el('span', { class: 'hist-meta', text: t('stoppedMid') }) : null));
   }
-}
-
-// ---- getting text in ------------------------------------------------------------
-
-async function pasteButton() {
-  const c = await readClipboard();
-  if (c) { handleContent(c); return; }
-  const zone = el('div', { class: 'paste-zone', contenteditable: 'true', role: 'textbox', 'aria-label': t('pasteArea'), 'data-ph': t('pasteHere') });
-  attachPasteZone(zone, handleContent);
-  openSheet(t('pasteSheetTitle'), el('div', { class: 'paste-sheet' },
-    el('p', { class: 'note', text: t('pasteSheetNote') }), zone));
-  setTimeout(() => zone.focus(), 250);
 }
 
 function testVoice(lang) {
@@ -244,32 +238,42 @@ function init() {
       applyLanguage();
       controls.setPlaying(player.playing);
       progress.relabel();
+      health.problems.relabel();
       if ($('doc').hidden) drawRecent();
     }
     if (k === 'mathLang' || k === 'voiceHe' || k === 'voiceEn') player.refresh();
   });
 
-  attachPasteZone($('pasteZone'), handleContent);
-  attachGlobalPaste(handleContent);
-  $('btnPaste').addEventListener('click', pasteButton);
+  intake = initIntake({ docOpen: () => !$('doc').hidden, autoStart: () => !!settings.get('autoStart'), open: handleContent });
   $('btnHistory').addEventListener('click', () => openHistory({
     onOpen: openRecord,
     onDeleted: (id) => { if (id === null || id === state.docId) state.docId = null; if ($('doc').hidden) drawRecent(); },
   }));
-  $('btnSettings').addEventListener('click', () => openSettings({ voices: state.voices, onTest: testVoice }));
+  $('btnSettings').addEventListener('click', () => openSettings({ voices: state.voices, onTest: testVoice, extra: health.settingsRows }));
   $('brand').addEventListener('click', goHome);
 
-  // Tap any word or formula to read from there (this also tucks the buttons away).
-  $('doc').addEventListener('click', (e) => {
-    dock.close();
+  // Tap a word or formula to read from there. A tap anywhere else on the message pauses
+  // the reading, and the next one plays it again. While the buttons are open (and not
+  // pinned), a tap only tucks them away. Links, buttons and selected text are left alone.
+  document.querySelector('main.page').addEventListener('click', (e) => {
+    if ($('doc').hidden || (getSelection() && String(getSelection()).length > 1)) return;
+    if (e.target.closest('button, a, input, select, textarea, label')) return;
     const w = e.target.closest('[data-t]');
-    if (!w || (getSelection() && String(getSelection()).length > 1)) return;
-    startFrom(+w.dataset.t, true);
+    const tuckOnly = !w && dock.isOpen() && !dock.pinned();
+    dock.close();
+    if (w) startFrom(+w.dataset.t, true);
+    else if (!tuckOnly) player.toggle();
   });
 
+  health = initHealth({
+    voices: () => state.voices,
+    reading: () => ({ open: !$('doc').hidden, tokens: state.tokens.length, sentences: state.sentences.length,
+      pos: player.pos, playing: player.playing, rate: player.rate }),
+  });
   if (!speechSupported()) $('noSpeech').hidden = false;
-  loadVoices().then((v) => { state.voices = v; });
-  onVoicesChanged((v) => { state.voices = v; });
+  const gotVoices = (v) => { state.voices = v; health.checkVoices(v); };
+  loadVoices().then(gotVoices);
+  onVoicesChanged(gotVoices);
 
   addEventListener('pagehide', () => savePos(true));
   document.addEventListener('visibilitychange', () => {

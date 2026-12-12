@@ -30,6 +30,9 @@
     <span data-i18n="appName">קורא הודעות</span>
   </button>
   <div class="top-actions">
+    <button class="icon-btn problems-btn" id="btnProblems" data-i18n-label="problemsTitle" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm-1.3 5 .3 7h2l.3-7h-2.6Zm1.3 8.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8Z"/></svg>
+    </button>
     <button class="btn primary" id="btnPaste">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6a1 1 0 0 1 1 1v1h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V3a1 1 0 0 1 1-1Zm1 2v2h4V4h-4Z"/></svg>
       <span data-i18n="paste">הדבק</span>
@@ -47,7 +50,16 @@
   <section class="empty" id="empty">
     <h1 data-i18n="emptyTitle">הדבק הודעה, ואני אקריא אותה</h1>
     <p class="lead" data-i18n="emptyLead">עברית, אנגלית ומשוואות. אפשר לשנות מהירות תוך כדי הקראה, ולגעת בכל מילה כדי להתחיל ממנה.</p>
-    <div class="paste-zone big" id="pasteZone" contenteditable="true" role="textbox" aria-label="אזור הדבקה" data-ph="לחיצה ארוכה כאן ← הדבק" data-i18n-ph="pasteHere"></div>
+    <div class="paste-box" id="pasteBox">
+      <div class="paste-zone big" id="pasteZone" contenteditable="true" role="textbox" aria-label="אזור הדבקה" data-ph="לחיצה ארוכה כאן ← הדבק" data-i18n-ph="pasteHere"></div>
+      <div class="paste-peek" id="pastePeek" dir="auto" hidden></div>
+    </div>
+    <div class="start-row go-row" id="goRow" hidden>
+      <button class="btn primary big" id="btnGo" data-i18n="startReading">להתחיל להקריא</button>
+    </div>
+    <div class="start-row">
+      <button class="btn" id="btnFile" data-i18n="pickFile">בחר קובץ (PDF או טקסט)</button>
+    </div>
     <ol class="steps">
       <li data-i18n="step1">בצ'אט, לחץ על <b>כפתור ההעתקה</b> שמתחת לתשובה.</li>
       <li data-i18n="step2">כאן, לחץ על <b>הדבק</b> למעלה, או לחיצה ארוכה במסגרת ואז <b>"הדבק"</b>.</li>

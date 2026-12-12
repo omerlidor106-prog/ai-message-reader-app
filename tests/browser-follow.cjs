@@ -24,8 +24,7 @@ const TEXT = Array.from({ length: 40 }, (_, i) =>
     document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
   }, TEXT);
   await page.waitForTimeout(400);
-  await page.tap('#btnPlay');
-  await page.tap('#dockGrip');
+  await page.tap('#btnGo');
   await page.waitForTimeout(600);
 
   const state = () => page.evaluate(() => {
