@@ -5,7 +5,8 @@
 // - the paste box on the start screen, and Ctrl+V anywhere.
 // On the start screen a new message waits there (js/ui/start-screen.js shows its start and
 // "Start reading"); with a message already open, or with "start reading right after
-// pasting" on, it opens at once.
+// pasting" on, it opens at once. Another app using this engine can show its own start
+// screen instead (onPending: the visual learner's, with its two start buttons).
 
 import { importContent, isOnlyLink } from './import.js';
 import { readClipboard, attachPasteZone, attachGlobalPaste } from './sources.js';
@@ -17,28 +18,33 @@ import { t } from '../i18n/i18n.js';
 import { isNative, nativeVersion } from '../android/bridge.js';
 
 const $ = (id) => document.getElementById(id);
-const CLIPBOARD_WAIT = 8000; // a clipboard that never answers counts as empty after this
+// A clipboard that never answers counts as empty after this. Inside another page's frame
+// the browser never allows reading it, so give up sooner there.
+let framed = true;
+try { framed = window.top !== window; } catch (e) { /* a frame from another site */ }
+const CLIPBOARD_WAIT = framed ? 2500 : 8000;
 
 /**
  * @param {object} o
  * @param {() => boolean} o.docOpen        is a message on screen now?
  * @param {() => boolean} o.autoStart      open and read at once, without the start screen?
- * @param {(c: object, read: boolean) => void} o.open   show the message (and read it when `read`)
+ * @param {(c: object, o: {read?: boolean}) => void} o.open   show the message (and read it when `read`)
  * @param {(text: string) => void} [o.onHold]  a text waits on the start screen (get ready for it)
+ * @param {(c: object, result: object) => void} [o.onPending]  the app's own start screen takes it
  */
-export function initIntake({ docOpen, autoStart, open, onHold }) {
-  const start = initStartScreen({
+export function initIntake({ docOpen, autoStart, open, onHold, onPending }) {
+  const start = onPending ? null : initStartScreen({
     box: $('pasteBox'), zone: $('pasteZone'), peek: $('pastePeek'), goRow: $('goRow'), btnGo: $('btnGo'),
-    onGo: (c) => open(c, true),
+    onGo: (c) => open(c, { read: true }),
   });
 
   function take(c) {
-    if (docOpen() || autoStart()) { open(c, autoStart()); return; }
+    if (docOpen() || (autoStart() && !onPending)) { open(c, { read: autoStart() }); return; }
     if (!c.html && isOnlyLink(c.text)) { toast(t('toastLinkOnly'), 7000); return; }
     const result = importContent(c);
     if (!result) { toast(t('toastPasteEmpty')); return; }
     closeSheet();
-    start.take(c, result);
+    if (onPending) onPending(c, result); else start.take(c, result);
     if (onHold) onHold(result.text || '');
   }
 
@@ -64,7 +70,8 @@ export function initIntake({ docOpen, autoStart, open, onHold }) {
 
   return {
     take,
+    chooseFile,
     /** Back on the start screen: forget a message that was waiting there. */
-    clear: () => start.clear(),
+    clear: () => { if (start) start.clear(); },
   };
 }

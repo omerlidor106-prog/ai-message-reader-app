@@ -2,6 +2,7 @@
 // and Ctrl + mouse wheel (or a touchpad pinch) on a computer. While the size changes,
 // the text under the fingers / mouse stays in place on the screen.
 // The browser's own page zoom is turned off for touch (css: touch-action), since this replaces it.
+// `scroller` (initTextSize): the element the text scrolls in, if not the whole page.
 
 import { settings } from '../store/settings.js';
 
@@ -9,6 +10,7 @@ export const MIN_SIZE = 14;
 export const MAX_SIZE = 36;
 const WHEEL_STEP = 60; // wheel distance for one size step
 
+let scroller = null;
 const clamp = (n) => Math.round(Math.min(MAX_SIZE, Math.max(MIN_SIZE, n)));
 
 export function applyFontSize() {
@@ -23,12 +25,13 @@ function resizeAt(size, y) {
   const anchor = doc && !doc.hidden ? nearest(doc, y) : null;
   const before = anchor ? anchor.getBoundingClientRect().top : 0;
   settings.set('fontSize', size); // applyFontSize runs through the settings listener
-  if (anchor) scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
+  if (anchor) (scroller || window).scrollBy({ top: anchor.getBoundingClientRect().top - before, behavior: 'instant' });
 }
 
 /** The word or formula closest to height y in the message. */
 function nearest(doc, y) {
-  const x = innerWidth / 2;
+  const box = doc.getBoundingClientRect();
+  const x = box.left + box.width / 2;
   for (let dy = 0; dy < 80; dy += 8) {
     for (const yy of [y + dy, y - dy]) {
       const el = document.elementFromPoint(x, yy);
@@ -39,7 +42,8 @@ function nearest(doc, y) {
   return doc.querySelector('[data-t]');
 }
 
-export function initTextSize() {
+export function initTextSize(opts = {}) {
+  scroller = opts.scroller || null;
   applyFontSize();
 
   // Ctrl + wheel, and touchpad pinch (which browsers report as Ctrl + wheel).

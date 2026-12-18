@@ -11,13 +11,17 @@
 // The marker is painted as one continuous stroke over the whole sentence, spaces
 // included (the browser's "highlight" feature). Older browsers fall back to marking
 // each word separately. The classes cs/cw are set either way (tests use them).
+//
+// `scroller`: the element the text scrolls in (the visual learner's text half); without
+// it, the whole page scrolls (this app).
 
 const HL = typeof CSS !== 'undefined' && CSS.highlights && typeof Highlight === 'function';
 const GRACE_MS = 4000;
 const SCROLL_KEYS = ['PageUp', 'PageDown', 'Home', 'End'];
 
 export class Follower {
-  constructor({ getAutoScroll, topOffset, bottomOffset }) {
+  constructor({ scroller = null, getAutoScroll = () => true, topOffset = () => 0, bottomOffset = () => 0 }) {
+    this.scroller = scroller;
     this.getAutoScroll = getAutoScroll;
     this.topOffset = topOffset;
     this.bottomOffset = bottomOffset;
@@ -41,12 +45,13 @@ export class Follower {
     }
     // A scroll the app did not start itself is the person's.
     const takeOver = () => { this.autoScrolling = false; };
-    addEventListener('wheel', takeOver, { passive: true });
-    addEventListener('touchstart', takeOver, { passive: true });
+    const area = scroller || window;
+    area.addEventListener('wheel', takeOver, { passive: true });
+    area.addEventListener('touchstart', takeOver, { passive: true });
     addEventListener('keydown', (e) => { if (SCROLL_KEYS.includes(e.key)) takeOver(); });
-    addEventListener('scrollend', takeOver);
+    area.addEventListener('scrollend', takeOver);
     let queued = false;
-    addEventListener('scroll', () => {
+    area.addEventListener('scroll', () => {
       if (queued) return;
       queued = true;
       requestAnimationFrame(() => { queued = false; this._scrolled(); });
@@ -137,23 +142,31 @@ export class Follower {
     if (force) { this.following = true; this.manualUntil = 0; }
     if (!force && (!this.following || !this.getAutoScroll() || Date.now() < this.manualUntil)) return;
     const r = el.getBoundingClientRect();
-    const top = this.topOffset() + 24;
-    const bottom = innerHeight - this.bottomOffset() - 24;
+    const box = this._box();
+    const top = box.top + this.topOffset() + 24;
+    const bottom = box.bottom - this.bottomOffset() - 24;
     if (r.top >= top && r.bottom <= top + (bottom - top) * 0.75) return;
-    const target = Math.max(0, scrollY + r.top - top - (bottom - top) * 0.3);
-    if (Math.abs(target - scrollY) < 2) return;
+    const now = this.scroller ? this.scroller.scrollTop : scrollY;
+    const target = Math.max(0, now + r.top - top - (bottom - top) * 0.3);
+    if (Math.abs(target - now) < 2) return;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.autoScrolling = true;
     clearTimeout(this.autoTimer);
     this.autoTimer = setTimeout(() => { this.autoScrolling = false; }, 1500);
-    scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+    (this.scroller || window).scrollTo({ top: target, behavior: reduce ? 'auto' : 'smooth' });
+  }
+
+  /** The visible area the text scrolls in, in screen terms. */
+  _box() {
+    return this.scroller ? this.scroller.getBoundingClientRect() : { top: 0, bottom: innerHeight };
   }
 
   /** -1 above the visible part of the page, 1 below it, 0 at least partly in view. */
   _place(el) {
     const r = el.getBoundingClientRect();
-    if (r.bottom <= this.topOffset()) return -1;
-    if (r.top >= innerHeight - this.bottomOffset()) return 1;
+    const box = this._box();
+    if (r.bottom <= box.top + this.topOffset()) return -1;
+    if (r.top >= box.bottom - this.bottomOffset()) return 1;
     return 0;
   }
 

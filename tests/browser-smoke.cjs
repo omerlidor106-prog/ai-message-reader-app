@@ -40,7 +40,7 @@ const { FAKE_SPEECH, startServer } = require('./browser-helpers.cjs');
   assert.ok(waiting.peek > 20, 'the start of the pasted text is shown');
   assert.equal(waiting.doc, false, 'the message waits on the start screen');
   await page.tap('#btnGo');
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(2200);
 
   const info = await page.evaluate(() => ({
     display: document.querySelectorAll('#doc .mb').length,

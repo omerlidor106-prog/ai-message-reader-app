@@ -13,6 +13,7 @@ import { MIN_SIZE, MAX_SIZE } from './text-size.js';
  * @param {SpeechSynthesisVoice[]} o.voices
  * @param {(lang) => void} o.onTest   speak a short sample in that language
  * @param {() => Node[]} [o.extra]     more rows at the bottom (install, report)
+ * @param {boolean} [o.androidApp]  false: no offer of this app's Android app (another app using the engine)
  */
 export function openSettings(o) {
   const { voices, onTest } = o;
@@ -69,7 +70,7 @@ export function openSettings(o) {
     toggle('niqqud', t('niqqud')),
     el('details', { class: 'help' }, el('summary', { text: t('keysTitle') }),
       el('ul', {}, ...t('keys').map((k) => el('li', { text: k })))),
-    androidRow(),
+    o.androidApp === false ? null : androidRow(),
     ...(o.extra ? o.extra() : []),
   );
   openSheet(t('settings'), body);

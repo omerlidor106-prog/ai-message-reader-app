@@ -2,7 +2,8 @@
 // record: { id, title, html, raw, text, createdAt, updatedAt, pos }
 //   html/raw: what was pasted (formatted / plain); text: the cleaned text, used to spot repeats
 
-const DB = 'message-reader';
+// Another app using this engine keeps its own saved texts (see settings.js: data-store).
+const DB = (typeof document !== 'undefined' && document.documentElement.dataset.store) || 'message-reader';
 const STORE = 'docs';
 const MAX_ITEMS = 300;
 

@@ -22,7 +22,21 @@ The owner is not a programmer: explain changes in plain language, without jargon
   tap-to-pause and Settings rows, and with SHOTS=<folder> saves screenshots) and
   `npm run test:android` (the page driving a fake Android app). Run all before saving.
 
+## Shared with the visual learner
+The reading engine is SHARED: github.com/omerlidor106-prog/visual_learner loads this app's
+`js/` and `css/app.css` straight from this site (an import map in its index.html), so every
+change here reaches it on its next visit. Rules:
+- Its needs are options/hooks, never copies: `js/reading.js` (`initReading(opts)`: scroller,
+  tapArea, health, androidApp, onWord/onShown/onHome/onPending/settingsExtra/onSetting),
+  `follow.js`/`text-size.js` (`scroller`), settings/history storage named by
+  `<html data-store>`, `settings.addDefaults()`.
+- Don't rename or remove anything it uses without updating it too. Before saving a change to
+  the engine, clone visual_learner next to this folder and run its tests (they load this
+  folder as ../ai-message-reader-app).
+
 ## Map
+- `js/main.js` — this page only: `initReading()` + the offline worker. `js/reading.js` — the
+  engine's wiring (shared, see above). `js/speech/device.js` — voice sample, screen on.
 - `js/import/` — getting text in: clipboard/share (`sources.js`), choosing HTML vs text
   (`import.js`), HTML → document (`html-to-doc.js`), Markdown → document (`markdown-to-doc.js`),
   finding formulas in plain text (`inline-math.js`), choosing a file (`file-pick.js`: pdf/txt/md/html)

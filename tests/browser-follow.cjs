@@ -25,7 +25,7 @@ const TEXT = Array.from({ length: 40 }, (_, i) =>
   }, TEXT);
   await page.waitForTimeout(400);
   await page.tap('#btnGo');
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(2200); // reading may wait up to 1.5 s for the vowel marks
 
   const state = () => page.evaluate(() => {
     const c = getComputedStyle(document.getElementById('controls'));
