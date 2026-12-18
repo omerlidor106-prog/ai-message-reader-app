@@ -54,6 +54,15 @@ export function alignMarks(input, output) {
   return out;
 }
 
+/**
+ * The model writes the everyday spelling plus vowels, so a doubled ו or י keeps an extra
+ * letter with no marks (הִתְכַּוַּונְתָּ). Voices read that letter aloud ("hitkawaneta"); vowel-marked
+ * Hebrew drops it (הִתְכַּוַּנְתָּ), so the extra one goes.
+ */
+export function speakable(s) {
+  return s.replace(/([\u05D5\u05D9])([\u0591-\u05C7]+)\1(?![\u0591-\u05C7])/g, '$1$2');
+}
+
 /** Marks one sentence and stores its Hebrew words. */
 async function markSentence(tokens, sent) {
   const list = [];
@@ -69,7 +78,7 @@ async function markSentence(tokens, sent) {
   const found = [];
   for (const i of list) {
     const len = Array.from(tokens[i].text.replace(new RegExp(MARK.source, 'g'), '')).length;
-    if (HEB.test(tokens[i].text)) found.push([i, chars.slice(at, at + len).join('')]);
+    if (HEB.test(tokens[i].text)) found.push([i, speakable(chars.slice(at, at + len).join(''))]);
     at += len + 1;
   }
   return found;
@@ -127,7 +136,7 @@ export function status() {
 /** Marks one piece of text (for the comparison in Settings); null if the model can't load. */
 export async function markText(text) {
   if (!(await loadModel())) return null;
-  try { return await model.diacritize(text); } catch (e) { return null; }
+  try { return speakable(await model.diacritize(text)); } catch (e) { return null; }
 }
 
 /** Start loading the model early when Hebrew is about to be read (no-op if loaded or failed). */

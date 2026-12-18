@@ -1,7 +1,7 @@
 // Laying the model's vowel-marked text over the original words (speech/niqqud.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alignMarks } from '../js/speech/niqqud.js';
+import { alignMarks, speakable } from '../js/speech/niqqud.js';
 import { buildParts } from '../js/speech/utterances.js';
 
 test('marks are attached to the letters they follow', () => {
@@ -20,4 +20,15 @@ test('spoken parts use the marked word and keep the word map', () => {
   assert.equal(p.text, 'הַסֵּפֶר כאן.');
   assert.deepEqual(p.map.map((m) => m.ti), [0, 1]);
   assert.equal(p.text.slice(p.map[1].start, p.map[1].end), 'כאן.');
+});
+
+test('the extra unmarked letter of a doubled vav or yod is dropped for the voice', () => {
+  // the model's real output for התכוונת, עניין, לשוויון, התחייבו
+  assert.equal(speakable('הִתְכַּוַּונְתָּ'), 'הִתְכַּוַּנְתָּ');
+  assert.equal(speakable('עִנְיָין'), 'עִנְיָן');
+  assert.equal(speakable('לְשִׁוְויוֹן'), 'לְשִׁוְיוֹן');
+  assert.equal(speakable('הִתְחַיְּיבוּ'), 'הִתְחַיְּבוּ');
+  // a vav that carries its own vowel stays
+  assert.equal(speakable('וּמְתוּכְנָן'), 'וּמְתוּכְנָן');
+  assert.equal(speakable('קַו'), 'קַו');
 });
