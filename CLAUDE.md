@@ -11,7 +11,7 @@ The owner is not a programmer: explain changes in plain language, without jargon
 ## How to work in this project
 - Keep the code modular: one responsibility per file, a short comment at the top of each file.
   If a file grows past ~300–400 lines or mixes jobs, propose splitting it before adding more.
-- No build step and no runtime dependencies beyond `vendor/` (KaTeX, marked, pdf.js). Plain ES modules.
+- No build step and no runtime dependencies beyond `vendor/` (KaTeX, marked, pdf.js, Nakdimon + onnxruntime-web). Plain ES modules.
 - `sw.js` is network-first (no file list, no version number): online the app always gets the
   newest files on one reopen; the cache is only the offline fallback. Nothing to update there
   when files are added.
@@ -54,6 +54,13 @@ The owner is not a programmer: explain changes in plain language, without jargon
 - `js/i18n/` — every interface text in Hebrew and English (`strings.js`), `t(key)` and
   `applyLanguage()` (`i18n.js`). Static page text is marked with `data-i18n*` in `index.html`.
   Never hard-code interface text in other files.
+- Hebrew pronunciation: `speech/niqqud.js` adds vowel marks (Nakdimon model, on the device,
+  ~32 MB loaded once, then cached) to the SPOKEN text only; the screen is unchanged. Whole
+  sentences are marked in the background from the reading position; the model starts loading
+  when text waits on the start screen, and reading waits up to 1.5 s for the first sentence.
+  The Android app holds the whole message, so it gets the marked one at the next sentence
+  start while reading (`state.remarked` in main.js) — never a restart mid-sentence. Setting
+  `niqqud` (on by default). Tests that compare spoken text must ignore marks (\u0591-\u05C7).
 - Voice changes mid-sentence get an invisible comma in the spoken text (`utterances.js`) plus a
   short pause before the other voice starts (`langGap` in `player.js`; the same in `ReaderService`).
 - `tools/clipboard-test.html` — diagnostic page showing what a chat app's Copy puts on the clipboard.

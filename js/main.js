@@ -9,6 +9,7 @@ import { renderDoc } from './reader/render.js';
 import { buildSentences } from './reader/sentences.js';
 import { Follower } from './reader/follow.js';
 import { buildParts } from './speech/utterances.js';
+import * as niqqud from './speech/niqqud.js';
 import { Player } from './speech/player.js';
 import { NativePlayer } from './android/native-player.js';
 import { isNative, call } from './android/bridge.js';
@@ -60,10 +61,15 @@ const player = new (isNative ? NativePlayer : Player)({
     }
     return v;
   },
-  partsFor: (sent, fromTi) => buildParts(state.tokens, sent, fromTi, { mathLang: settings.get('mathLang'), blockLangs: state.blockLangs }),
+  partsFor: (sent, fromTi) => buildParts(state.tokens, sent, fromTi, {
+    mathLang: settings.get('mathLang'), blockLangs: state.blockLangs, marked: settings.get('niqqud') ? niqqud.marked : null }),
   on: {
     state(on) { controls.setPlaying(on); media.setPlaying(on); syncMedia(); wakeLock(on); if (!on) savePos(true); },
-    sentence(si) { follower.sentence(si); syncMedia(); },
+    sentence(si) {
+      follower.sentence(si); syncMedia();
+      // Android app: the vowel-marked text is handed over where a sentence begins (seamless).
+      if (state.remarked && player.playing) { state.remarked = false; player.parts = null; player.seek(state.sentences[si].start, true); }
+    },
     word(ti) { follower.word(ti); progress.update(ti); savePos(false); },
     end() { savePos(true, 0); progress.done(); },
   },
@@ -107,6 +113,7 @@ function showDoc(result, rec) {
   progress.load(tokens);
   const pos = rec && rec.pos > 0 && rec.pos < tokens.length ? rec.pos : 0;
   player.load(tokens, state.sentences, pos);
+  markVowels(pos);
   progress.update(pos);
   $('empty').hidden = true;
   $('doc').hidden = false;
@@ -141,7 +148,13 @@ async function handleContent(c, read = false) {
   try { rec = await history.add({ title: result.title, html: c.html, raw: c.text, text: result.text }); } catch (e) { /* history unavailable */ }
   if (rec) { rec.pos = 0; history.update(rec.id, { pos: 0 }); }
   showDoc(result, rec);
-  if ((read || settings.get('autoStart')) && speechSupported() && state.tokens.length) player.play(0);
+  if ((read || settings.get('autoStart')) && speechSupported() && state.tokens.length) {
+    // Give the first sentence a moment to get its Hebrew vowel marks (niqqud.js).
+    // Short enough to stay within the tap's permission to start speech.
+    const shown = state.tokens;
+    await Promise.race([state.firstMarks, new Promise((r) => setTimeout(r, 1500))]);
+    if (state.tokens === shown && !player.playing) player.play(0);
+  }
   else if (state.tokens.length) dock.open();
 }
 
@@ -197,7 +210,21 @@ function testVoice(lang) {
 // ---- start ------------------------------------------------------------
 
 /** Jump to a word and give it the bright "start here" mark. */
+const sentenceOf = (ti) => Math.max(0, state.sentences.findIndex((s) => ti >= s.start && ti <= s.end));
+
+/** Hebrew vowel marks for the voice, made in the background (niqqud.js). The Android app
+ *  gets the whole message at once, so once all is marked it is handed over again. */
+function markVowels(pos) {
+  state.remarked = false;
+  state.firstMarks = niqqud.loadDoc(state.tokens, state.sentences, sentenceOf(pos), !!settings.get('niqqud'), () => {
+    // The browser asks for each sentence as it comes; the Android app holds the whole
+    // message, so it gets the marked one at the next sentence start while reading.
+    if (isNative) state.remarked = true;
+  });
+}
+
 function startFrom(ti, autoplay) {
+  niqqud.prioritize(sentenceOf(ti));
   follower.follow();
   player.seek(ti, autoplay);
   follower.pick(ti);
@@ -241,10 +268,12 @@ function init() {
       health.problems.relabel();
       if ($('doc').hidden) drawRecent();
     }
+    if (k === 'niqqud') { if (settings.get('niqqud')) markVowels(player.pos || 0); else niqqud.clear(); player.refresh(); }
     if (k === 'mathLang' || k === 'voiceHe' || k === 'voiceEn') player.refresh();
   });
 
-  intake = initIntake({ docOpen: () => !$('doc').hidden, autoStart: () => !!settings.get('autoStart'), open: handleContent });
+  intake = initIntake({ docOpen: () => !$('doc').hidden, autoStart: () => !!settings.get('autoStart'), open: handleContent,
+    onHold: (text) => { if (settings.get('niqqud')) niqqud.warmUp(text); } });
   $('btnHistory').addEventListener('click', () => openHistory({
     onOpen: openRecord,
     onDeleted: (id) => { if (id === null || id === state.docId) state.docId = null; if ($('doc').hidden) drawRecent(); },

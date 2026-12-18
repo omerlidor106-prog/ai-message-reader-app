@@ -72,7 +72,7 @@ const { FAKE_SPEECH, startServer } = require('./browser-helpers.cjs');
   await words[60].click();
   await page.waitForTimeout(300);
   const tapped = await page.evaluate(() => window.__spoken[window.__spoken.length - 1].text);
-  assert.ok(tapped.startsWith(await words[60].textContent()), 'tapping a word reads from that word');
+  assert.ok(tapped.replace(/[\u0591-\u05C7]/g, '').startsWith(await words[60].textContent()), 'tapping a word reads from that word');
   assert.equal(await words[60].evaluate((e) => e.classList.contains('cw')), true, 'the tapped word gets the bright mark');
   assert.equal(await page.$$eval('#doc .cw', (l) => l.length), 1, 'only that word is marked brightly');
 
@@ -111,10 +111,10 @@ const { FAKE_SPEECH, startServer } = require('./browser-helpers.cjs');
   await page.click('#btnPlay');
   await page.waitForTimeout(1500);
   const spoken = await page.evaluate(() => window.__spoken.map((s) => s.text));
-  assert.ok(spoken.includes('השתמשנו בשפה,') && spoken.includes('Python,'), 'a comma is added where the voice changes: ' + JSON.stringify(spoken));
+  assert.ok(spoken.map((s) => s.replace(/[\u0591-\u05C7]/g, '')).includes('השתמשנו בשפה,') && spoken.includes('Python,'), 'a comma is added where the voice changes: ' + JSON.stringify(spoken));
   assert.equal(await page.evaluate(() => document.getElementById('doc').textContent.includes(',')), false, 'the comma is not shown on screen');
   const gap = await page.evaluate(() => {
-    const end = window.__ends.find((e) => e.text === 'השתמשנו בשפה,');
+    const end = window.__ends.find((e) => e.text.replace(/[\u0591-\u05C7]/g, '') === 'השתמשנו בשפה,');
     const next = window.__spoken.find((e) => e.text === 'Python,');
     return next.t - end.t;
   });

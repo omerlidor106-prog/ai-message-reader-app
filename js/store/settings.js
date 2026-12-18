@@ -10,6 +10,7 @@ export const DEFAULTS = {
   fontSize: 19,
   autoScroll: true,
   autoStart: false,
+  niqqud: true, // add Hebrew vowel marks to what the voice says (speech/niqqud.js)
   theme: 'auto', // 'auto' | 'light' | 'dark'
   uiLang: 'he', // 'he' | 'en'
   dockPinned: false,

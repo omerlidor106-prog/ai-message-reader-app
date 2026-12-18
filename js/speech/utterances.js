@@ -16,7 +16,8 @@ export function cleanSpeech(s) {
  * @param tokens   all tokens of the document
  * @param sent     { start, end } token range
  * @param fromTi   first token to speak (to start mid-sentence)
- * @param opts     { mathLang: 'auto'|'he'|'en', blockLangs: string[] }
+ * @param opts     { mathLang: 'auto'|'he'|'en', blockLangs: string[], marked?: (ti) => string|undefined }
+ *                 marked: the word with Hebrew vowel marks, when ready (niqqud.js)
  */
 export function buildParts(tokens, sent, fromTi, opts) {
   const parts = [];
@@ -42,7 +43,7 @@ export function buildParts(tokens, sent, fromTi, opts) {
     const blockLang = opts.blockLangs[t.block] || 'he';
     if (t.kind === 'word') {
       const last = parts[parts.length - 1];
-      add(t.lang || (last ? last.lang : blockLang), t.text, i);
+      add(t.lang || (last ? last.lang : blockLang), (opts.marked && opts.marked(i)) || t.text, i);
     } else {
       const ml = opts.mathLang === 'auto' ? blockLang : opts.mathLang;
       for (const seg of speakLatex(t.tex, ml)) add(seg.lang, seg.text, i, true);

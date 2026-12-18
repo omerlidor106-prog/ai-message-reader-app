@@ -66,6 +66,7 @@ export function openSettings(o) {
       el('div', { class: 'row size' }, el('span', { text: t('smallA'), class: 'small-a' }), size, el('span', { text: t('smallA'), class: 'big-a' }))),
     toggle('autoScroll', t('autoScroll')),
     toggle('autoStart', t('autoStart')),
+    toggle('niqqud', t('niqqud')),
     el('details', { class: 'help' }, el('summary', { text: t('keysTitle') }),
       el('ul', {}, ...t('keys').map((k) => el('li', { text: k })))),
     androidRow(),

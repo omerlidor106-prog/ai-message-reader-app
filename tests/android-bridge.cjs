@@ -11,7 +11,8 @@ const { chromium, devices } = require('playwright');
 
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
-  '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
+  '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2',
+  '.mjs': 'text/javascript', '.wasm': 'application/wasm' };
 
 const FAKE_APP = (version) => `
 window.__calls = [];
@@ -97,7 +98,7 @@ window.AndroidReader = {
   await words[60].click();
   await page.waitForTimeout(150);
   const tap = (await calls(page, 'speak')).pop();
-  assert.ok(tap.parts[tap.idx].text.slice(tap.off).startsWith(await words[60].textContent()), 'tapping a word starts the app there');
+  assert.ok(tap.parts[tap.idx].text.slice(tap.off).replace(/[\u0591-\u05C7]/g, '').startsWith(await words[60].textContent()), 'tapping a word starts the app there');
   assert.equal(await words[60].evaluate((e) => e.classList.contains('cw')), true, 'the tapped word is marked');
 
   // Speed change goes to the app.

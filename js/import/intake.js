@@ -24,8 +24,9 @@ const CLIPBOARD_WAIT = 8000; // a clipboard that never answers counts as empty a
  * @param {() => boolean} o.docOpen        is a message on screen now?
  * @param {() => boolean} o.autoStart      open and read at once, without the start screen?
  * @param {(c: object, read: boolean) => void} o.open   show the message (and read it when `read`)
+ * @param {(text: string) => void} [o.onHold]  a text waits on the start screen (get ready for it)
  */
-export function initIntake({ docOpen, autoStart, open }) {
+export function initIntake({ docOpen, autoStart, open, onHold }) {
   const start = initStartScreen({
     box: $('pasteBox'), zone: $('pasteZone'), peek: $('pastePeek'), goRow: $('goRow'), btnGo: $('btnGo'),
     onGo: (c) => open(c, true),
@@ -38,6 +39,7 @@ export function initIntake({ docOpen, autoStart, open }) {
     if (!result) { toast(t('toastPasteEmpty')); return; }
     closeSheet();
     start.take(c, result);
+    if (onHold) onHold(result.text || '');
   }
 
   async function pasteButton() {
