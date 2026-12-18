@@ -67,6 +67,42 @@ const TEXT = 'שלום עולם. זה טקסט לבדיקה של מסך הפתי
     assert.match(body, /דוח|report/i, 'settings offer the report');
     await ctx.close();
   }
+  // A wide screen: a tap on the empty side margin pauses too, and the bar can move to the side.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(FAKE_SPEECH);
+    await page.goto(base);
+    await page.waitForTimeout(500);
+    await page.evaluate((t) => {
+      const dt = new DataTransfer(); dt.setData('text/plain', t);
+      document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    }, TEXT);
+    await page.waitForTimeout(400);
+    await page.click('#btnGo');
+    await page.waitForTimeout(2200);
+    const playing = () => page.$eval('#btnPlay', (b) => b.classList.contains('on'));
+    assert.equal(await playing(), true);
+    await page.mouse.click(60, 500);
+    await page.waitForTimeout(300);
+    assert.equal(await playing(), false, 'a tap on the empty side of a wide screen pauses');
+    await page.click('#dockHandle', { force: true });
+    await page.waitForTimeout(400);
+    await page.click('#dockSide');
+    await page.waitForTimeout(400);
+    const r = await page.$eval('#dockPanel', (p) => p.getBoundingClientRect().toJSON());
+    const text = await page.$eval('#doc', (d) => d.getBoundingClientRect().toJSON());
+    assert.ok(r.left > text.right && r.height > r.width, 'the bar stands in a column on the right, off the text');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('reader.settings.v1')).dockSide), 'right', 'and it is remembered');
+    await page.click('#dockSide');
+    await page.waitForTimeout(300);
+    assert.ok((await page.$eval('#dockPanel', (p) => p.getBoundingClientRect().right)) < text.left, 'then on the left');
+    await page.click('#dockSide');
+    await page.waitForTimeout(300);
+    assert.equal(await page.$eval('#controls', (c) => c.dataset.side), 'bottom', 'then back at the bottom');
+    await ctx.close();
+  }
   assert.deepEqual(errors, [], 'no script errors');
   console.log('features test: all checks passed');
   await browser.close();

@@ -18,6 +18,7 @@ export const DEFAULTS = {
   theme: 'auto', // 'auto' | 'light' | 'dark'
   uiLang: 'he', // 'he' | 'en'
   dockPinned: false,
+  dockSide: 'bottom', // 'bottom' | 'right' | 'left' (the side column needs a wide screen)
 };
 
 let state = { ...DEFAULTS };

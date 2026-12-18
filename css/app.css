@@ -190,6 +190,33 @@ svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
 .controls.pinned .dock-pin { color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, transparent); }
 .controls.pinned .dock-pin svg { transform: none; }
 .dock-grip::before { top: 6px; }
+.dock-side-btn {
+  position: absolute; inset-inline-start: 0; top: 2px; z-index: 1; width: 30px; height: 30px; padding: 0;
+  display: none; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--mute);
+}
+.dock-side-btn svg { width: 19px; height: 19px; fill: currentColor; }
+/* wide screens: the buttons can stand in a column at the side, off the text */
+@media (min-width: 1000px) {
+  .dock-side-btn { display: grid; }
+  .controls[data-side=right], .controls[data-side=left] { inset: 50% auto auto auto; transform: translateY(-50%); --to: to top; }
+  .controls[data-side=right] { right: 12px; }
+  .controls[data-side=left] { left: 12px; }
+  .controls[data-side=right] .dock-handle, .controls[data-side=left] .dock-handle,
+  .controls[data-side=right] .dock-grip, .controls[data-side=left] .dock-grip,
+  .controls[data-side=right] .dock-pin, .controls[data-side=left] .dock-pin { display: none; }
+  .controls[data-side=right] .dock-panel, .controls[data-side=left] .dock-panel {
+    position: static; width: 76px; padding: 8px 6px; border: 1px solid var(--line); border-radius: 18px;
+    transform: none; visibility: visible; transition: none; box-shadow: 0 6px 24px rgba(0, 0, 0, .1);
+  }
+  .controls[data-side=right] .dock-side-btn, .controls[data-side=left] .dock-side-btn { position: static; margin: 0 auto 6px; color: var(--acc); }
+  .controls[data-side=right] .bar, .controls[data-side=left] .bar,
+  .controls[data-side=right] .speed, .controls[data-side=left] .speed { flex-direction: column; margin: 0; }
+  .controls[data-side=right] .speed, .controls[data-side=left] .speed { margin-top: 6px; }
+  .controls[data-side=right] #prog, .controls[data-side=left] #prog { writing-mode: vertical-lr; direction: rtl; width: 24px; height: 150px; margin: 8px auto 0; }
+  .controls[data-side=right] .prog-meta, .controls[data-side=left] .prog-meta { flex-direction: column; align-items: center; margin-top: 4px; font-size: 12px; }
+  body.dock-side.dock-open { padding-bottom: 40px; }
+  body.dock-side.dock-open .back-to-reading, body.dock-side.dock-open .toast { bottom: calc(44px + var(--safe-b)); }
+}
 .bar { max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .ctl {
   width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--card);

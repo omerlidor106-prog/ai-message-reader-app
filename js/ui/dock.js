@@ -6,12 +6,15 @@
 // Close: swipe down on the buttons, tap the grip at their top, tap the text,
 //        move the mouse away, or leave them alone for a few seconds while reading.
 // Pin:   the pin button keeps them open until it is tapped again (remembered).
+// Side:  on wide screens, a button moves them to a column on the right, then the left,
+//        then back to the bottom (remembered). At the side they stay open, off the text.
 
 import { settings } from '../store/settings.js';
 
 const $ = (id) => document.getElementById(id);
 const IDLE_MS = 5000;
 const LEAVE_MS = 700;
+const WIDE = matchMedia('(min-width: 1000px)'); // room for a column beside the text
 
 export function initDock({ isPlaying }) {
   const box = $('controls');
@@ -22,7 +25,9 @@ export function initDock({ isPlaying }) {
   let hovering = false;
 
   const isOpen = () => box.classList.contains('open');
-  const pinned = () => !!settings.get('dockPinned');
+  const sideBtn = $('dockSide'); // not in every app that uses this bar
+  const atSide = () => !!sideBtn && WIDE.matches && settings.get('dockSide') !== 'bottom';
+  const pinned = () => !!settings.get('dockPinned') || atSide();
   const pinBtn = $('dockPin');
   const showPin = () => {
     box.classList.toggle('pinned', pinned());
@@ -34,6 +39,21 @@ export function initDock({ isPlaying }) {
     showPin();
     if (pinned()) open(); else armIdle();
   });
+
+  function showSide() {
+    box.dataset.side = sideBtn ? settings.get('dockSide') : 'bottom';
+    document.body.classList.toggle('dock-side', atSide());
+    if (atSide() && !box.hidden) open();
+  }
+  if (sideBtn) {
+    const next = { bottom: 'right', right: 'left', left: 'bottom' };
+    sideBtn.addEventListener('click', () => {
+      settings.set('dockSide', next[settings.get('dockSide')] || 'bottom');
+      showSide();
+      if (!pinned()) armIdle();
+    });
+    WIDE.addEventListener('change', showSide);
+  }
 
   function open() {
     clearTimeout(leaveTimer);
@@ -66,6 +86,8 @@ export function initDock({ isPlaying }) {
       else if (isOpen()) armIdle();
     }, IDLE_MS);
   }
+
+  showSide();
 
   // The handle: tap, swipe up, or mouse hover.
   handle.addEventListener('click', open);
@@ -106,6 +128,6 @@ export function initDock({ isPlaying }) {
     isOpen,
     pinned,
     /** How much of the bottom of the screen it covers right now. */
-    height: () => (box.hidden ? 0 : (isOpen() ? panel : handle).getBoundingClientRect().height),
+    height: () => (box.hidden || atSide() ? 0 : (isOpen() ? panel : handle).getBoundingClientRect().height),
   };
 }

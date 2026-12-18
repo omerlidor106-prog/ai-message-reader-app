@@ -9,7 +9,7 @@
 // Options (all optional):
 //   scroller     the element the text scrolls in (the visual learner's text half);
 //                without it the whole page scrolls
-//   tapArea      where a tap reads from a word / pauses (default: main.page or scroller)
+//   tapArea      where a tap reads from a word / pauses (default: the scroller, else the whole page)
 //   health       false: no warning sign / install row / report (the app has its own)
 //   androidApp   false: don't offer this app's Android app in Settings
 // Hooks (all optional):
@@ -313,9 +313,10 @@ export function initReading(opts = {}) {
   // Tap a word or formula to read from there. A tap anywhere else on the text pauses the
   // reading, and the next one plays it again. While the buttons are open (and not pinned),
   // a tap only tucks them away. Links, buttons and selected text are left alone.
-  (opts.tapArea || pane || document.querySelector('main.page')).addEventListener('click', (e) => {
+  // Without a scroller the whole page counts, so the empty sides of a wide screen work too.
+  (opts.tapArea || pane || document.body).addEventListener('click', (e) => {
     if ($('doc').hidden || (getSelection() && String(getSelection()).length > 1)) return;
-    if (e.target.closest('button, a, input, select, textarea, label, .where-btn')) return;
+    if (e.target.closest('button, a, input, select, textarea, label, .where-btn, .top, .controls, .sheet, dialog, .toast')) return;
     const w = e.target.closest('[data-t]');
     const tuckOnly = !w && dock.isOpen() && !dock.pinned();
     dock.close();
