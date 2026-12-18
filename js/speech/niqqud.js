@@ -117,6 +117,19 @@ async function run(my, tokens, sentences) {
   ready();
 }
 
+/** Where the vowel marks stand on this device: 'idle' (not needed yet), 'loading', 'ready', 'failed'. */
+export function status() {
+  if (model) return 'ready';
+  if (failed) return 'failed';
+  return loading ? 'loading' : 'idle';
+}
+
+/** Marks one piece of text (for the comparison in Settings); null if the model can't load. */
+export async function markText(text) {
+  if (!(await loadModel())) return null;
+  try { return await model.diacritize(text); } catch (e) { return null; }
+}
+
 /** Start loading the model early when Hebrew is about to be read (no-op if loaded or failed). */
 export function warmUp(text) { if (HEB.test(text)) loadModel(); }
 

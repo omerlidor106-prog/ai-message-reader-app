@@ -222,7 +222,11 @@ export function initReading(opts = {}) {
 
   function openSettingsPanel() {
     const extra = () => [...(health ? health.settingsRows() : []), ...(hooks.settingsExtra ? hooks.settingsExtra() : [])];
-    openSettings({ voices: state.voices, onTest: testVoice, extra, androidApp: opts.androidApp !== false });
+    const onSay = (text) => {
+      player.pause();
+      speakVoiceSample(text, 'he', pickVoice(state.voices, 'he', settings.get('voiceHe')), settings.get('rate'));
+    };
+    openSettings({ voices: state.voices, onTest: testVoice, onSay, extra, androidApp: opts.androidApp !== false });
   }
 
   // ---- Hebrew vowel marks for the voice (niqqud.js) ----

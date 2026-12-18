@@ -7,12 +7,15 @@ import { openSheet, el } from './sheet.js';
 import { t } from '../i18n/i18n.js';
 import { isNative, nativeVersion, APK_URL } from '../android/bridge.js';
 import { MIN_SIZE, MAX_SIZE } from './text-size.js';
+import { niqqudRow } from './niqqud-row.js';
+import { ENGINE_VERSION } from '../version.js';
 
 /**
  * @param {object} o
  * @param {SpeechSynthesisVoice[]} o.voices
  * @param {(lang) => void} o.onTest   speak a short sample in that language
  * @param {() => Node[]} [o.extra]     more rows at the bottom (install, report)
+ * @param {(text: string) => void} [o.onSay]  speak Hebrew text (the vowel-mark comparison)
  * @param {boolean} [o.androidApp]  false: no offer of this app's Android app (another app using the engine)
  */
 export function openSettings(o) {
@@ -68,8 +71,10 @@ export function openSettings(o) {
     toggle('autoScroll', t('autoScroll')),
     toggle('autoStart', t('autoStart')),
     toggle('niqqud', t('niqqud')),
+    o.onSay ? niqqudRow(o.onSay) : null,
     el('details', { class: 'help' }, el('summary', { text: t('keysTitle') }),
       el('ul', {}, ...t('keys').map((k) => el('li', { text: k })))),
+    el('p', { class: 'note', text: t('engineVersion', ENGINE_VERSION) }),
     o.androidApp === false ? null : androidRow(),
     ...(o.extra ? o.extra() : []),
   );

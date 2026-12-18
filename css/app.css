@@ -309,3 +309,7 @@ body:not(.has-doc) .toast { bottom: calc(24px + var(--safe-b)); }
 .start-row[hidden] { display: none; }
 .go-row { margin-top: 14px; }
 .go-row .btn { flex: 1 1 220px; min-height: 52px; font-size: 18px; }
+
+/* Settings: the vowel-mark comparison sentence, as the voice gets it */
+.niq-sample { font-size: 1.15em; line-height: 1.9; margin: 6px 0 0; padding: 8px 12px; border-radius: 10px;
+  background: color-mix(in srgb, var(--acc) 8%, transparent); }

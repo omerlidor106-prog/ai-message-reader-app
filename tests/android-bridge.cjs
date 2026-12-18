@@ -106,13 +106,17 @@ window.AndroidReader = {
   await page.click('#faster');
   assert.equal((await calls(page, 'setRate')).pop().r, 1.1, 'speed changes are passed on at once');
 
+  // Once the vowel marks are made, the app gets the marked Hebrew (at a sentence start).
+  await page.waitForFunction(() => window.__calls.some((c) => c.fn === 'speak' && c.parts.some((p) => /[\u05B0-\u05BC]/.test(p.text))), null, { timeout: 20000 });
+  await page.waitForTimeout(200);
+
   // Pause pressed in the notification: the page shows it.
-  await page.evaluate((q) => window.__androidReader.emit('state', JSON.stringify({ q, playing: false })), tap.q);
+  await page.evaluate((q) => window.__androidReader.emit('state', JSON.stringify({ q, playing: false })), (await calls(page, 'speak')).pop().q); // the session being read now
   assert.equal(await page.$eval('#btnPlay', (b) => b.classList.contains('on')), false, 'a pause from the notification shows in the app');
 
   // Next sentence pressed in the notification: the highlight follows.
   const before = await page.$eval('#doc .cs', (e) => e.dataset.t);
-  await page.evaluate((q) => window.__androidReader.emit('start', JSON.stringify({ q, idx: 30, offset: 0 })), tap.q);
+  await page.evaluate((q) => window.__androidReader.emit('start', JSON.stringify({ q, idx: 30, offset: 0 })), (await calls(page, 'speak')).pop().q);
   assert.notEqual(await page.$eval('#doc .cs', (e) => e.dataset.t), before, 'a jump made in the notification moves the highlight');
 
   // Back button: closes an open panel first, otherwise leaves the app.

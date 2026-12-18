@@ -33,6 +33,20 @@ const MARKS = /[\u05B0-\u05BC\u05C1\u05C2]/;
   await page.waitForTimeout(400);
   assert.equal(await page.$$eval('#doc .cs', (l) => l.length > 0), true, 'the sentence is still highlighted');
 
+  // Settings: the status line, the version, and the comparison (plain, then with marks).
+  await page.evaluate(() => document.getElementById('btnSettings').click());
+  await page.waitForTimeout(400);
+  const body = await page.textContent('#sheetBody');
+  assert.match(body, /הניקוד האוטומטי פעיל/, 'settings say the vowel marks work');
+  assert.match(body, /גרסת מנוע ההקראה: \d{4}-\d\d-\d\d/, 'settings show the engine version');
+  const before = await page.evaluate(() => window.__spoken.length);
+  await page.click('text=השמע השוואה');
+  await page.waitForFunction((n) => window.__spoken.length > n, before, { timeout: 15000 });
+  const cmp = await page.evaluate(() => window.__spoken.at(-1).text);
+  assert.ok(cmp.includes('שהמערכת מבודדת') && /מְבוּדֶּדֶת/.test(cmp), 'the comparison says it plain, then marked: ' + cmp);
+  assert.match(await page.textContent('.niq-sample'), /מְבוּדֶּדֶת/, 'the marked sentence is shown');
+  if (process.env.SHOTS) { await page.$eval('.niq-sample', (e) => e.scrollIntoView({ block: 'center' })); await page.screenshot({ path: process.env.SHOTS + '/niq-settings.png' }); }
+
   assert.deepEqual(errors, [], 'no script errors');
   console.log('niqqud browser test: all checks passed');
   await browser.close();

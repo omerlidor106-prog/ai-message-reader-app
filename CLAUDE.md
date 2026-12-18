@@ -30,6 +30,8 @@ change here reaches it on its next visit. Rules:
   tapArea, health, androidApp, onWord/onShown/onHome/onPending/settingsExtra/onSetting),
   `follow.js`/`text-size.js` (`scroller`), settings/history storage named by
   `<html data-store>`, `settings.addDefaults()`.
+- Raise `ENGINE_VERSION` in `js/version.js` (today's date) with every saved engine change:
+  Settings shows it in both apps, so the owner can see the update arrived.
 - Don't rename or remove anything it uses without updating it too. Before saving a change to
   the engine, clone visual_learner next to this folder and run its tests (they load this
   folder as ../ai-message-reader-app).
